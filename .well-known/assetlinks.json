@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "id.my.k7store.tugasamar.estimaiot",
+      "sha256_cert_fingerprints": [
+        "C6:3B:AE:AA:00:77:24:ED:B1:A2:E3:73:4C:48:E5:82:0C:60:6A:BD:79:1F:6C:98:08:A8:12:51:76:D4:D2:DB"
+      ]
+    }
+  }
+]
