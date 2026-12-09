@@ -118,18 +118,40 @@ async function callGemini(env, prompt, schema) {
       responseSchema: schema
     }
   };
-  const r = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
-  });
-  if (!r.ok) {
-    const t = await r.text().catch(() => "");
-    const e = new Error("Gemini error " + r.status + ": " + t.slice(0, 300));
-    e.code = "AI_HTTP";
+  // Satu batas waktu untuk seluruh proses, termasuk membaca respons dan retry.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
+  let data;
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: controller.signal
+      });
+      if (r.ok) {
+        data = await r.json();
+        break;
+      }
+      await r.body?.cancel();
+      if (r.status === 503 && attempt === 0) {
+        await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 500));
+        continue;
+      }
+      if (r.status === 503) {
+        throw Object.assign(new Error("Gemini sedang sibuk. Coba lagi sebentar atau gunakan tab Manual."), { code: "AI_BUSY", status: 503 });
+      }
+      throw Object.assign(new Error("Permintaan ke Gemini gagal (HTTP " + r.status + ")."), { code: "AI_HTTP" });
+    }
+  } catch (e) {
+    if (controller.signal.aborted) {
+      throw Object.assign(new Error("Gemini belum merespons dalam 30 detik. Silakan coba lagi."), { code: "AI_TIMEOUT", status: 504 });
+    }
     throw e;
+  } finally {
+    clearTimeout(timer);
   }
-  const data = await r.json();
   const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join("") || "";
   if (!text) { const e = new Error("AI tidak mengembalikan jawaban."); e.code = "AI_EMPTY"; throw e; }
   try { return JSON.parse(text); }

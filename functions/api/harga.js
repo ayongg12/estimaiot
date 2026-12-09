@@ -12,7 +12,7 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: true, ...res });
   } catch (e) {
     const code = e?.code || "AI_ERR";
-    const status = code === "NO_KEY" ? 503 : 502;
+    const status = e?.status || (code === "NO_KEY" ? 503 : 502);
     return json({ ok: false, code, pesan: e?.message || "Gagal memperbarui harga." }, status);
   }
 }
