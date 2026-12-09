@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="description" content="EstimaIoT — estimasi harga (RAB) proyek IoT bertenaga AI. Cukup ketik nama proyek, AI menyusun daftar komponen dan harga terkini." />
+  <title>EstimaIoT — Estimasi Harga Proyek IoT bertenaga AI</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/favicon.png" type="image/png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="appbar">
+    <div class="appbar-inner">
+      <div class="brand">
+        <img src="/icons/icon-192.png" alt="Logo EstimaIoT" class="brand-logo" />
+        <div>
+          <h1>EstimaIoT <span class="badge-ai">AI</span></h1>
+          <p class="tagline">Estimasi Harga Proyek IoT</p>
+        </div>
+      </div>
+      <button id="btn-install" class="btn-ghost" hidden>Pasang</button>
+    </div>
+  </header>
+
+  <nav class="tabbar" role="tablist">
+    <button class="tab active" data-tab="ai" role="tab">✨ AI Estimasi</button>
+    <button class="tab" data-tab="manual" role="tab">Manual</button>
+    <button class="tab" data-tab="tersimpan" role="tab">Tersimpan</button>
+    <button class="tab" data-tab="tentang" role="tab">Tentang</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ============ TAB AI ============ -->
+    <section id="tab-ai" class="tabpanel active">
+      <div class="card hero-ai">
+        <h2>Buat estimasi otomatis dengan AI</h2>
+        <p class="muted">Ketik nama/deskripsi proyek IoT-mu, AI akan menyusun daftar komponen beserta estimasi harga pasaran terkini.</p>
+        <label class="field">
+          <span>Nama Proyek *</span>
+          <input type="text" id="ai-nama" placeholder="mis. Smart Home monitoring suhu & kelembapan via WiFi" />
+        </label>
+        <label class="field">
+          <span>Deskripsi / kebutuhan (opsional)</span>
+          <textarea id="ai-deskripsi" rows="2" placeholder="mis. pakai ESP32, kirim data ke HP, ada notifikasi kalau suhu > 30°C"></textarea>
+        </label>
+        <div class="grid2">
+          <label class="field">
+            <span>Kompleksitas</span>
+            <select id="ai-kompleksitas">
+              <option value="sederhana">Sederhana</option>
+              <option value="menengah" selected>Menengah</option>
+              <option value="kompleks">Kompleks</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Tujuan</span>
+            <select id="ai-tujuan">
+              <option value="prototipe / tugas" selected>Prototipe / Tugas</option>
+              <option value="produk untuk dijual">Produk untuk dijual</option>
+              <option value="hobi / belajar">Hobi / Belajar</option>
+            </select>
+          </label>
+        </div>
+        <button id="btn-generate" class="btn-primary btn-ai">✨ Generate Komponen dengan AI</button>
+        <div id="ai-status" class="ai-status" hidden></div>
+      </div>
+
+      <div id="proyek-summary" class="card summary-ai" hidden>
+        <h3 id="ps-nama">—</h3>
+        <p id="ps-ringkasan" class="muted"></p>
+        <p id="ps-catatan" class="note" hidden></p>
+      </div>
+
+      <div id="proyek-area" hidden>
+        <div class="card">
+          <div class="card-head">
+            <h2>Daftar Komponen</h2>
+            <button id="btn-refresh-harga" class="btn-ghost small" title="Perbarui harga via AI">⟳ Perbarui Harga</button>
+          </div>
+          <p id="harga-ts" class="muted tiny" hidden></p>
+          <div class="table-wrap">
+            <table id="tabel-item">
+              <thead>
+                <tr><th>Komponen</th><th class="num">Harga (Rp)</th><th class="num">Qty</th><th class="num">Subtotal</th><th></th></tr>
+              </thead>
+              <tbody id="body-item"></tbody>
+              <tfoot>
+                <tr><td colspan="3">Subtotal Komponen</td><td class="num" id="subtotal-komponen">Rp 0</td><td></td></tr>
+              </tfoot>
+            </table>
+          </div>
+          <button id="btn-add-manual-row" class="btn-ghost small">+ Tambah baris manual</button>
+        </div>
+
+        <div class="card">
+          <h2>Biaya Tambahan & Margin</h2>
+          <div class="grid2">
+            <label class="field"><span>Fabrikasi / PCB (Rp)</span><input type="number" id="biaya-pcb" min="0" value="0" /></label>
+            <label class="field"><span>Casing / Box (Rp)</span><input type="number" id="biaya-casing" min="0" value="0" /></label>
+            <label class="field"><span>Ongkos Kirim (Rp)</span><input type="number" id="biaya-ongkir" min="0" value="0" /></label>
+            <label class="field"><span>Jasa Perakitan (% komponen)</span><input type="number" id="persen-jasa" min="0" value="0" /></label>
+            <label class="field"><span>Biaya Tak Terduga (%)</span><input type="number" id="persen-tak-terduga" min="0" value="5" /></label>
+            <label class="field"><span>Margin / Keuntungan (%)</span><input type="number" id="persen-margin" min="0" value="10" /></label>
+          </div>
+        </div>
+
+        <div class="card summary">
+          <h2>Ringkasan Estimasi</h2>
+          <div class="sum-row"><span>Subtotal Komponen</span><span id="s-komponen">Rp 0</span></div>
+          <div class="sum-row"><span>Fabrikasi + Casing + Ongkir</span><span id="s-tambahan">Rp 0</span></div>
+          <div class="sum-row"><span>Jasa Perakitan</span><span id="s-jasa">Rp 0</span></div>
+          <div class="sum-row"><span>Biaya Tak Terduga</span><span id="s-tak-terduga">Rp 0</span></div>
+          <div class="sum-row"><span>Margin / Keuntungan</span><span id="s-margin">Rp 0</span></div>
+          <div class="sum-row total"><span>TOTAL ESTIMASI</span><span id="s-total">Rp 0</span></div>
+        </div>
+
+        <div class="action-bar">
+          <button id="btn-simpan" class="btn-primary">Simpan Proyek</button>
+          <button id="btn-baru" class="btn-ghost">Proyek Baru</button>
+          <button id="btn-export-json" class="btn-ghost">Ekspor JSON</button>
+          <button id="btn-cetak" class="btn-ghost">Cetak / PDF</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TAB MANUAL ============ -->
+    <section id="tab-manual" class="tabpanel">
+      <div class="card">
+        <h2>Tambah Komponen Manual</h2>
+        <p class="muted tiny">Pilih dari katalog bawaan (berfungsi tanpa AI). Komponen masuk ke proyek yang sedang aktif.</p>
+        <div class="row">
+          <label class="field grow"><span>Komponen</span><select id="pilih-komponen"></select></label>
+          <label class="field qty"><span>Qty</span><input type="number" id="qty-komponen" min="1" value="1" /></label>
+        </div>
+        <button id="btn-tambah-item" class="btn-primary">+ Tambahkan ke Proyek</button>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Katalog Komponen</h2></div>
+        <input type="search" id="cari-katalog" class="search" placeholder="Cari komponen..." />
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Komponen</th><th>Kategori</th><th class="num">Harga</th><th></th></tr></thead>
+            <tbody id="body-katalog"></tbody>
+          </table>
+        </div>
+        <button id="btn-reset-katalog" class="btn-ghost small">Kembalikan katalog default</button>
+      </div>
+    </section>
+
+    <!-- ============ TAB TERSIMPAN ============ -->
+    <section id="tab-tersimpan" class="tabpanel">
+      <div class="card">
+        <h2>Proyek Tersimpan</h2>
+        <div id="daftar-tersimpan" class="saved-list"><p class="empty">Belum ada proyek tersimpan.</p></div>
+      </div>
+    </section>
+
+    <!-- ============ TAB TENTANG ============ -->
+    <section id="tab-tentang" class="tabpanel">
+      <div class="card">
+        <h2>Tentang EstimaIoT</h2>
+        <p>EstimaIoT adalah aplikasi estimasi harga (Rencana Anggaran Biaya / RAB) proyek Internet of Things bertenaga AI. Cukup ketik nama atau deskripsi proyek, dan AI akan menyusun daftar komponen hardware yang dibutuhkan beserta estimasi harga pasaran terkini.</p>
+        <h3>Cara kerja</h3>
+        <ol>
+          <li>Pengguna memasukkan nama/deskripsi proyek IoT.</li>
+          <li>Permintaan dikirim ke backend (Cloudflare Pages Functions).</li>
+          <li>Backend memanggil model AI (Google Gemini) untuk menyusun daftar komponen + estimasi harga.</li>
+          <li>Harga di-cache di Cloudflare KV agar cepat dan konsisten, serta dapat diperbarui (realtime) kapan saja.</li>
+          <li>Aplikasi menghitung total RAB lengkap dengan biaya tambahan dan margin.</li>
+        </ol>
+        <h3>Teknologi</h3>
+        <ul>
+          <li>Frontend: HTML, CSS, JavaScript (PWA)</li>
+          <li>Backend: Cloudflare Pages Functions (serverless)</li>
+          <li>AI: Google Gemini (generative AI)</li>
+          <li>Penyimpanan: Cloudflare KV (cache harga) &amp; localStorage (proyek)</li>
+          <li>Hosting: Cloudflare Pages · Domain: Cloudflare</li>
+        </ul>
+        <p class="muted tiny">Harga dari AI bersifat estimasi dan dapat berbeda dengan harga toko sebenarnya. Versi 2.0 · Tugas Besar Pemrograman.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="/js/data.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));
+    }
+  </script>
+</body>
+</html>
