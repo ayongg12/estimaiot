@@ -74,6 +74,25 @@
   function showProyekArea() { $("proyek-area").hidden = false; $("proyek-area").dataset.force = "1"; }
 
   // ---------- AI Generate ----------
+  async function requestAI(url, options) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 35000);
+    try {
+      const response = await fetch(url, { ...options, signal: controller.signal });
+      const data = await response.json().catch(() => null);
+      if (response.ok && data?.ok) return data;
+      if (data?.pesan) throw data;
+      if (response.status === 504) throw new Error("Waktu tunggu layanan AI habis. Silakan coba lagi.");
+      if (response.status === 503) throw new Error("Layanan AI sedang sibuk. Silakan coba lagi.");
+      throw new Error("Layanan AI gagal merespons (HTTP " + response.status + ").");
+    } catch (err) {
+      if (controller.signal.aborted) throw new Error("Waktu tunggu layanan AI habis. Silakan coba lagi.");
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function generateAI() {
     const nama = $("ai-nama").value.trim();
     if (!nama) { toast("Isi nama proyek dulu"); $("ai-nama").focus(); return; }
@@ -81,7 +100,7 @@
     btn.disabled = true; btn.textContent = "⏳ AI sedang menyusun komponen...";
     st.hidden = false; st.className = "ai-status loading"; st.textContent = "Menghubungi AI, mohon tunggu…";
     try {
-      const r = await fetch("/api/suggest", {
+      const data = await requestAI("/api/suggest", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           nama,
@@ -90,8 +109,6 @@
           tujuan: $("ai-tujuan").value
         })
       });
-      const data = await r.json();
-      if (!r.ok || !data.ok) throw data;
       itemProyek = data.komponen.map((k) => ({ nama: k.nama, kategori: k.kategori, harga: k.hargaSatuan, qty: k.qty, alasan: k.alasan }));
       hargaTs = data.ts || Date.now();
       // summary
@@ -123,19 +140,17 @@
     const btn = $("btn-refresh-harga"); const old = btn.textContent;
     btn.disabled = true; btn.textContent = "⏳ Memperbarui…";
     try {
-      const r = await fetch("/api/harga", {
+      const data = await requestAI("/api/harga", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ komponen: itemProyek.map((it) => it.nama) })
       });
-      const data = await r.json();
-      if (!r.ok || !data.ok) throw data;
       let n = 0;
       itemProyek.forEach((it) => { if (data.harga[it.nama] != null) { it.harga = data.harga[it.nama]; n++; } });
       hargaTs = data.ts || Date.now();
       renderItem(); updateHargaTs();
       toast(n + " harga diperbarui");
     } catch (e) {
-      toast((e && e.pesan) || "Gagal memperbarui harga");
+      toast(e?.pesan || e?.message || "Gagal memperbarui harga");
     } finally {
       btn.disabled = false; btn.textContent = old;
     }

@@ -1,5 +1,5 @@
 /* sw.js — EstimaIoT v2 (shell cache; /api/ selalu network) */
-const CACHE = "estimaiot-v2";
+const CACHE = "estimaiot-v2.1";
 const ASSETS = [
   "/", "/index.html", "/css/style.css", "/js/app.js", "/js/data.js",
   "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/favicon.png"
